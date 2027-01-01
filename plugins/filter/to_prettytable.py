@@ -33,6 +33,8 @@ options:
         C(right), C(l), C(c), or C(r).
       - "For example, V({'name': 'left', 'id': 'right'}) aligns the C(name) column to the left and the C(id) column to the
         right."
+      - When using O(header_names), alignments can use the original column names or the displayed header names.
+        A displayed header name takes precedence.
     type: dictionary
 """
 
@@ -202,12 +204,15 @@ def _configure_alignments(table, field_names: list[str], column_alignments: Mapp
         column_alignments: Dict of column alignments
     """
 
+    headers_by_field = dict(zip(field_names, table.field_names))
     for col_name, alignment in column_alignments.items():
-        if col_name in field_names:
-            # We already validated alignment is a valid value in the main function
-            # Just apply it here
-            alignment = alignment.lower()
-            table.align[col_name] = alignment[0]
+        if col_name in table.field_names:
+            header = col_name
+        else:
+            header = headers_by_field.get(col_name)
+            if header is None or header in column_alignments:
+                continue
+        table.align[header] = alignment[0].lower()
 
 
 @filter_type_checking()
@@ -311,7 +316,7 @@ def to_prettytable(
     table.field_names = [to_text(name) for name in display_names]
 
     # Configure alignments after setting field_names
-    _configure_alignments(table, display_names, column_alignments)
+    _configure_alignments(table, field_names, column_alignments)
 
     # Build key maps only if not using explicit column_order and we have data
     key_map: dict[str, t.Any] = {}

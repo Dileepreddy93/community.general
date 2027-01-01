@@ -141,14 +141,18 @@
       +----------+-----------+-------+
       | Position | Full Name | Years |
       +----------+-----------+-------+
-      |  admin   |   Alice   |   25  |
-      |   user   |    Bob    |   30  |
+      | admin    |   Alice   |    25 |
+      | user     |    Bob    |    30 |
       +----------+-----------+-------+
 
 - name: Verify combined table output
   ansible.builtin.assert:
     that:
       - combined_table == expected_combined_table
+      - >-
+        test_data | community.general.to_prettytable(
+          column_order=['role', 'name', 'age'], header_names=['Position', 'Full Name', 'Years'],
+          column_alignments={'role': 'right', 'Position': 'left', 'age': 'right'}) == expected_combined_table
 
 # Test empty data
 - name: Test empty data list with no parameters
