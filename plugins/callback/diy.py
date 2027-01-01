@@ -882,7 +882,6 @@ class CallbackModule(Default):
         handler=None,
         result=None,
         stats=None,
-        remove_attr_ref_loop=True,
     ):
         def _get_value(obj, attr=None, method=None):
             if attr:
@@ -891,16 +890,6 @@ class CallbackModule(Default):
             if method:
                 _method = getattr(obj, method)
                 return _method()
-
-        def _remove_attr_ref_loop(obj, attributes):
-            _loop_var = getattr(obj, "loop_control", None)
-            _loop_var = _loop_var or "item"
-
-            for attr in attributes:
-                if str(_loop_var) in str(_get_value(obj=obj, attr=attr)):
-                    attributes.remove(attr)
-
-            return attributes
 
         class CallbackDIYDict(dict):
             def __deepcopy__(self, memo):
@@ -1036,11 +1025,7 @@ class CallbackModule(Default):
                 "when",
             ]
 
-            # remove arguments that reference a loop var because they cause templating issues in
-            # callbacks that do not have the loop context(e.g. playbook_on_task_start)
-            if task.loop and remove_attr_ref_loop:
-                _task_attributes = _remove_attr_ref_loop(obj=task, attributes=_task_attributes)
-
+            # Loop control describes the task even before a particular item is available.
             for attr in _task_attributes:
                 _ret[self.DIY_NS]["task"].update({attr: _get_value(obj=task, attr=attr)})
 
@@ -1102,9 +1087,6 @@ class CallbackModule(Default):
                 "validated",
                 "when",
             ]
-
-            if handler.loop and remove_attr_ref_loop:
-                _handler_attributes = _remove_attr_ref_loop(obj=handler, attributes=_handler_attributes)
 
             for attr in _handler_attributes:
                 _ret[self.DIY_NS]["handler"].update({attr: _get_value(obj=handler, attr=attr)})
@@ -1236,7 +1218,6 @@ class CallbackModule(Default):
                 play=self._diy_play,
                 task=self._diy_task,
                 result=result,
-                remove_attr_ref_loop=False,
             ),
         )
 
@@ -1257,7 +1238,6 @@ class CallbackModule(Default):
                 play=self._diy_play,
                 task=self._diy_task,
                 result=result,
-                remove_attr_ref_loop=False,
             ),
         )
 
@@ -1278,7 +1258,6 @@ class CallbackModule(Default):
                 play=self._diy_play,
                 task=self._diy_task,
                 result=result,
-                remove_attr_ref_loop=False,
             ),
         )
 

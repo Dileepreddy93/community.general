@@ -503,3 +503,33 @@
           - "testhost                   : ok=2    changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   "
           - ""
           - "foo"
+
+      - name: Loop control names are available at task start
+        environment:
+          ANSIBLE_NOCOLOR: 'true'
+          ANSIBLE_FORCE_COLOR: 'false'
+          ANSIBLE_STDOUT_CALLBACK: community.general.diy
+        playbook: !unsafe |
+          - hosts: testhost
+            gather_facts: false
+            tasks:
+              - name: Pick a shade
+                ansible.builtin.debug:
+                  msg: "{{ shade }}"
+                loop: [red]
+                loop_control:
+                  loop_var: shade
+                  index_var: row
+                vars:
+                  ansible_callback_diy_playbook_on_task_start_msg: >-
+                    Loop={{ ansible_callback_diy.task.loop_control.loop_var | default('missing') }},
+                    index={{ ansible_callback_diy.task.loop_control.index_var | default('missing') }}.
+                  ansible_callback_diy_runner_item_on_ok_msg: "Selected {{ shade }} at {{ row }}."
+        expected_output:
+          - ""
+          - "PLAY [testhost] ****************************************************************"
+          - "Loop=shade, index=row."
+          - "Selected red at 0."
+          - ""
+          - "PLAY RECAP *********************************************************************"
+          - "testhost                   : ok=1    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   "
